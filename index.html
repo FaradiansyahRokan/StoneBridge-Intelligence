@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stonebridge Intelligence — Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:auto;overflow-x:hidden}
+body{background:#050505;color:#f0f0f0;font-family:'DM Mono',monospace;cursor:none;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+
+/* ===== CUSTOM CURSOR ===== */
+#c-dot{position:fixed;width:6px;height:6px;background:#fff;border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform .1s}
+#c-ring{position:fixed;width:40px;height:40px;border:1px solid rgba(255,255,255,.3);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:width .4s cubic-bezier(.22,1,.36,1),height .4s cubic-bezier(.22,1,.36,1),border-color .4s,opacity .3s}
+body.hov #c-ring{width:64px;height:64px;border-color:rgba(255,255,255,.6)}
+body.mag #c-dot{transform:translate(-50%,-50%) scale(3);background:rgba(255,255,255,.2)}
+body.mag #c-ring{opacity:0}
+
+/* ===== NOISE OVERLAY ===== */
+#noise{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.55;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23f)' opacity='.06'/%3E%3C/svg%3E")}
+
+/* ===== WEBGL CANVAS ===== */
+#gl-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* ===== SCROLL PROGRESS ===== */
+#sp{position:fixed;top:0;left:0;height:1px;background:#fff;z-index:200;transition:width .08s linear;pointer-events:none;opacity:.4}
+
+/* ===== LOADER ===== */
+#loader{position:fixed;inset:0;z-index:5000;background:#050505;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px}
+#loader.out{animation:loaderOut .8s .2s cubic-bezier(.77,0,.18,1) forwards}
+@keyframes loaderOut{to{transform:translateY(-100%);opacity:0}}
+.l-word{font-family:'Cormorant Garamond',serif;font-size:clamp(48px,8vw,96px);font-weight:300;letter-spacing:-.03em;overflow:hidden}
+.l-word span{display:block;transform:translateY(105%);animation:lw 1s cubic-bezier(.22,1,.36,1) forwards}
+.l-word:nth-child(1) span{animation-delay:.1s}
+.l-word:nth-child(2) span{animation-delay:.22s;font-style:italic;color:rgba(255,255,255,.45)}
+.l-bar{width:180px;height:1px;background:rgba(255,255,255,.1);position:relative;overflow:hidden}
+.l-fill{position:absolute;top:0;left:0;height:100%;background:#fff;width:0}
+.l-pct{font-size:9px;letter-spacing:.2em;color:rgba(255,255,255,.3)}
+@keyframes lw{to{transform:translateY(0)}}
+
+/* ===== NAV ===== */
+nav{position:fixed;top:0;inset-inline:0;z-index:100;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 48px;border-bottom:1px solid rgba(255,255,255,.05);background:rgba(5,5,5,.8);backdrop-filter:blur(20px);transition:border-color .3s}
+nav.s{border-bottom-color:rgba(255,255,255,.1)}
+.n-logo{font-family:'Cormorant Garamond',serif;font-size:15px;letter-spacing:.08em;color:#f0f0f0;text-decoration:none}
+.n-links{display:flex;gap:36px;list-style:none}
+.n-links a{font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.4);text-decoration:none;position:relative;transition:color .2s}
+.n-links a::after{content:'';position:absolute;bottom:-2px;left:0;width:0;height:1px;background:#fff;transition:width .3s}
+.n-links a:hover,.n-links a.act{color:#f0f0f0}
+.n-links a:hover::after,.n-links a.act::after{width:100%}
+.n-cta{font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.4);display:flex;align-items:center;gap:8px}
+.n-dot{width:5px;height:5px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;animation:pd 2s ease-in-out infinite}
+@keyframes pd{0%,100%{opacity:1}50%{opacity:.3;transform:scale(.6)}}
+
+/* ===== HERO ===== */
+#hero{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding:0 48px 72px;border-bottom:1px solid rgba(255,255,255,.06)}
+.h-badge{font-size:8px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.3);margin-bottom:32px;display:flex;align-items:center;gap:14px;opacity:0;animation:fadeUp .8s 2s cubic-bezier(.22,1,.36,1) forwards}
+.h-badge::before{content:'';width:28px;height:1px;background:rgba(255,255,255,.2)}
+.h-title{font-family:'Cormorant Garamond',serif;font-size:clamp(76px,11vw,168px);font-weight:300;line-height:.9;letter-spacing:-.04em;margin-bottom:56px}
+.h-line{overflow:hidden}
+.h-line>span{display:block;transform:translateY(110%);animation:lw .9s cubic-bezier(.22,1,.36,1) forwards}
+.h-line:nth-child(1)>span{animation-delay:2.05s}
+.h-line:nth-child(2)>span{animation-delay:2.18s;font-style:italic;color:rgba(255,255,255,.5)}
+.h-line:nth-child(3)>span{animation-delay:2.32s}
+.h-foot{display:flex;justify-content:space-between;align-items:flex-end;opacity:0;animation:fadeUp .7s 2.6s cubic-bezier(.22,1,.36,1) forwards}
+.h-desc{font-size:13px;line-height:2;color:rgba(255,255,255,.5);max-width:380px;font-weight:300}
+.h-stats{display:flex;gap:52px}
+.h-stat{text-align:right}
+.h-stat-v{font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:300;letter-spacing:-.02em;display:block;line-height:1}
+.h-stat-v.g{color:#4ade80}
+.h-stat-l{font-size:7px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.3);display:block;margin-top:6px}
+.h-scroll{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;animation:fadeUp .6s 3.1s both}
+.h-scroll-txt{font-size:7px;letter-spacing:.24em;text-transform:uppercase;color:rgba(255,255,255,.2)}
+.h-scroll-line{width:1px;height:56px;position:relative;overflow:hidden}
+.h-scroll-line::after{content:'';position:absolute;top:0;left:0;right:0;height:100%;background:linear-gradient(to bottom,transparent,rgba(255,255,255,.3),transparent);animation:scrollAnim 2.4s 3.4s ease-in-out infinite}
+@keyframes scrollAnim{0%{transform:translateY(-100%)}100%{transform:translateY(100%)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===== TICKER ===== */
+.ticker{border-top:1px solid rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.06);height:40px;overflow:hidden;background:#0a0a0a;position:relative;z-index:2}
+.ticker::before,.ticker::after{content:'';position:absolute;top:0;bottom:0;width:80px;z-index:2;pointer-events:none}
+.ticker::before{left:0;background:linear-gradient(90deg,#0a0a0a,transparent)}
+.ticker::after{right:0;background:linear-gradient(-90deg,#0a0a0a,transparent)}
+.ticker-t{display:flex;width:max-content;gap:48px;animation:tick 50s linear infinite;align-items:center;height:100%}
+.ticker-t:hover{animation-play-state:paused}
+.t-item{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.25);white-space:nowrap;display:flex;align-items:center;gap:12px}
+.t-sep{color:rgba(255,255,255,.1)}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ===== NUMBERS BAND ===== */
+.nums{position:relative;z-index:2;border-bottom:1px solid rgba(255,255,255,.06)}
+.nums-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:0}
+.num-cell{padding:48px 36px;border-right:1px solid rgba(255,255,255,.06);position:relative;overflow:hidden;transition:background .3s;cursor:default}
+.num-cell:last-child{border-right:none}
+.num-cell::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:transparent;transition:background .4s}
+.num-cell:hover{background:rgba(255,255,255,.025)}
+.num-cell:hover::before{background:rgba(255,255,255,.15)}
+.n-val{font-family:'Cormorant Garamond',serif;font-size:56px;font-weight:300;letter-spacing:-.04em;line-height:1;display:block;font-variant-numeric:tabular-nums;color:#f0f0f0}
+.n-val.g{color:#4ade80}
+.n-lbl{font-size:7px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.3);display:block;margin-top:12px}
+.n-sub{font-size:10px;color:rgba(255,255,255,.15);display:block;margin-top:6px;line-height:1.5}
+
+/* ===== SECTION UTILITY ===== */
+.sec{position:relative;z-index:2}
+.sec-inner{max-width:1320px;margin:0 auto;padding:0 48px}
+.sec-header{padding:80px 0 0;display:flex;align-items:center;gap:20px;margin-bottom:64px}
+.sec-header::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.06)}
+.sec-tag{font-size:8px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.25);display:flex;align-items:center;gap:10px}
+.sec-num{color:rgba(255,255,255,.12)}
+
+/* ===== CREST FEATURED ===== */
+#crest{padding-bottom:0}
+.crest-wrap{max-width:1320px;margin:0 auto;padding:80px 48px 0}
+.crest-label{font-size:8px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.3);display:flex;align-items:center;gap:12px;margin-bottom:36px}
+.crest-label::before{content:'01';color:rgba(255,255,255,.12)}
+.crest-name{font-family:'Cormorant Garamond',serif;font-size:clamp(100px,14vw,210px);font-weight:300;line-height:.88;letter-spacing:-.055em;overflow:hidden;margin-bottom:16px}
+.crest-name-in{display:block;transform:translateY(112%);transition:transform 1.2s cubic-bezier(.22,1,.36,1)}
+.crest-name.v .crest-name-in{transform:translateY(0)}
+.crest-sub{font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:rgba(255,255,255,.25);margin-bottom:60px}
+.crest-body{display:grid;grid-template-columns:1fr 420px;gap:80px;align-items:start}
+.crest-txt p{font-size:14px;line-height:2;color:rgba(255,255,255,.55);margin-bottom:22px;font-weight:300}
+.crest-txt strong{color:#f0f0f0;font-weight:400}
+.crest-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:36px;margin-bottom:32px}
+.chip{font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.08);padding:6px 14px;transition:all .25s;cursor:default}
+.chip:hover{color:#f0f0f0;border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.04)}
+.mag-btn{display:inline-flex;align-items:center;gap:14px;font-size:9px;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;color:#050505;background:#f0f0f0;padding:16px 40px;position:relative;overflow:hidden;transition:color .4s}
+.mag-btn::before{content:'';position:absolute;inset:0;background:#050505;transform:scaleX(0);transform-origin:right;transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.mag-btn:hover::before{transform:scaleX(1);transform-origin:left}
+.mag-btn span{position:relative;z-index:1;transition:color .4s}
+.mag-btn:hover span{color:#f0f0f0}
+
+/* Metric grid */
+.m-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.06)}
+.m-cell{background:#0a0a0a;padding:24px 22px;display:flex;flex-direction:column;gap:10px;transition:background .3s;transform-style:preserve-3d;transition:background .3s,transform .06s linear}
+.m-cell:hover{background:#111}
+.m-lbl{font-size:7px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.3)}
+.m-val{font-family:'Cormorant Garamond',serif;font-size:40px;font-weight:300;letter-spacing:-.03em;line-height:1;color:#f0f0f0;font-variant-numeric:tabular-nums}
+.m-val.g{color:#4ade80}
+.m-val.sm{font-size:20px;line-height:1.3}
+.m-sub{font-size:8px;color:rgba(255,255,255,.2)}
+
+/* Methodology strip */
+.method{border-top:1px solid rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.06);background:#080808;padding:60px 0;position:relative;z-index:2}
+.method-inner{max-width:1320px;margin:0 auto;padding:0 48px}
+.method-lbl{font-size:8px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.25);margin-bottom:36px}
+.method-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:rgba(255,255,255,.05)}
+.mth{background:#080808;padding:28px 22px;border-top:2px solid transparent;transition:all .3s;cursor:default}
+.mth:hover{background:#101010;border-top-color:rgba(255,255,255,.2)}
+.mth-sym{font-family:'Cormorant Garamond',serif;font-size:30px;font-style:italic;font-weight:300;color:rgba(255,255,255,.2);margin-bottom:16px;display:block;transition:color .3s}
+.mth:hover .mth-sym{color:#f0f0f0}
+.mth-n{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.5);margin-bottom:8px;transition:color .3s}
+.mth:hover .mth-n{color:#f0f0f0}
+.mth-d{font-size:10px;color:rgba(255,255,255,.25);line-height:1.65}
+
+/* ===== PROJECT ROWS ===== */
+#projects{padding:0;z-index:2;position:relative}
+.p-hdr{max-width:1320px;margin:0 auto;padding:80px 48px 48px;display:flex;align-items:center;gap:20px}
+.p-hdr::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.06)}
+.p-hdr-lbl{font-size:8px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.25);display:flex;align-items:center;gap:10px}
+
+/* Project card — new expanded design */
+.pcard{border-top:1px solid rgba(255,255,255,.07);cursor:pointer;position:relative;overflow:hidden;transition:background .2s}
+.pcard:last-of-type{border-bottom:1px solid rgba(255,255,255,.07)}
+.pcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:0;background:#f0f0f0;transition:width .5s cubic-bezier(.22,1,.36,1);z-index:0}
+.pcard:hover::before{width:3px}
+.pcard:hover{background:rgba(255,255,255,.02)}
+.pc-main{max-width:1320px;margin:0 auto;padding:0 48px;display:grid;grid-template-columns:56px 1fr 380px 48px;gap:0 40px;align-items:center;min-height:88px;position:relative;z-index:1}
+.pc-num{font-size:9px;letter-spacing:.1em;color:rgba(255,255,255,.18);padding:28px 0}
+.pc-info{padding:28px 0}
+.pc-name{font-family:'Cormorant Garamond',serif;font-size:34px;font-weight:300;letter-spacing:-.02em;color:#f0f0f0;display:block;transition:transform .4s cubic-bezier(.22,1,.36,1),letter-spacing .4s}
+.pcard:hover .pc-name{transform:translateX(10px);letter-spacing:-.01em}
+.pc-type{font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.25);display:block;margin-top:4px}
+.pc-desc{font-size:12px;line-height:1.8;color:rgba(255,255,255,.4);padding:28px 0}
+.pc-tags{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;padding:28px 0}
+.ptag{font-size:7px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.07);padding:4px 9px;white-space:nowrap;transition:all .2s}
+.pcard:hover .ptag{border-color:rgba(255,255,255,.12);color:rgba(255,255,255,.4)}
+.pc-arr{font-size:18px;color:rgba(255,255,255,.2);transition:all .4s;padding:28px 0;text-align:right}
+.pcard:hover .pc-arr{color:#f0f0f0;transform:translateX(-4px)}
+
+/* Expand panel */
+.pexpand{overflow:hidden;max-height:0;transition:max-height .7s cubic-bezier(.22,1,.36,1);background:#080808;border-top:1px solid rgba(255,255,255,.06)}
+.pexpand.open{max-height:700px}
+.px-inner{max-width:1320px;margin:0 auto;padding:52px 48px 52px 144px;display:grid;grid-template-columns:1fr 340px;gap:80px}
+.px-desc{font-size:13px;line-height:1.95;color:rgba(255,255,255,.5);margin-bottom:24px}
+.px-pts{list-style:none;display:flex;flex-direction:column;gap:13px}
+.px-pts li{font-size:12px;color:rgba(255,255,255,.4);padding-left:22px;position:relative;line-height:1.7}
+.px-pts li::before{content:'—';position:absolute;left:0;color:rgba(255,255,255,.2);font-size:10px}
+.px-mets{display:flex;flex-direction:column;gap:1px;background:rgba(255,255,255,.05)}
+.pm{background:#0d0d0d;padding:14px 18px;display:flex;justify-content:space-between;align-items:baseline;transition:background .2s}
+.pm:hover{background:#131313}
+.pm-k{font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.25)}
+.pm-v{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:300;color:#f0f0f0;font-variant-numeric:tabular-nums}
+.pm-v.g{color:#4ade80}
+
+/* ===== HORIZONTAL CAPABILITY GALLERY ===== */
+.cap-section{border-top:1px solid rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.06);background:#070707;overflow:hidden;position:relative;z-index:2}
+.cap-hdr{max-width:1320px;margin:0 auto;padding:48px 48px 28px;display:flex;justify-content:space-between;align-items:baseline}
+.cap-hdr-lbl{font-size:8px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.25)}
+.cap-hdr-hint{font-size:8px;letter-spacing:.14em;color:rgba(255,255,255,.15)}
+.cap-track-wrap{overflow:hidden;cursor:grab;user-select:none;padding:0 48px 48px}
+.cap-track-wrap.dragging{cursor:grabbing}
+.cap-track{display:flex;gap:1px;background:rgba(255,255,255,.05);width:max-content;transition:transform .1s linear}
+.cap-card{background:#070707;padding:36px 40px;width:310px;flex-shrink:0;display:flex;flex-direction:column;gap:16px;transition:background .3s;border-top:2px solid transparent;transition:all .3s}
+.cap-card:hover{background:#0e0e0e;border-top-color:rgba(255,255,255,.2)}
+.cc-num{font-size:9px;letter-spacing:.1em;color:rgba(255,255,255,.18)}
+.cc-title{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:300;letter-spacing:-.01em;color:#f0f0f0}
+.cc-sub{font-size:7px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.25)}
+.cc-body{font-size:11px;line-height:1.85;color:rgba(255,255,255,.4);flex:1}
+.cc-tags{display:flex;flex-wrap:wrap;gap:4px}
+.ct{font-size:7px;letter-spacing:.07em;text-transform:uppercase;color:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.07);padding:3px 7px}
+
+/* ===== ABOUT ===== */
+#about{border-top:1px solid rgba(255,255,255,.06);padding:112px 0;position:relative;z-index:2}
+.about-wrap{max-width:1320px;margin:0 auto;padding:0 48px;display:grid;grid-template-columns:1fr 1fr;gap:100px;align-items:start}
+.about-title{font-family:'Cormorant Garamond',serif;font-size:clamp(52px,5.5vw,80px);font-weight:300;line-height:1.05;letter-spacing:-.03em;margin-bottom:40px}
+.about-title em{font-style:italic;color:rgba(255,255,255,.4)}
+.about-p{font-size:13px;line-height:2;color:rgba(255,255,255,.45);margin-bottom:16px}
+.ghost-link{display:inline-flex;align-items:center;gap:10px;font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.4);text-decoration:none;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:4px;transition:all .3s;margin-top:16px}
+.ghost-link:hover{color:#f0f0f0;border-bottom-color:rgba(255,255,255,.4)}
+.acc{display:flex;flex-direction:column;gap:1px;background:rgba(255,255,255,.05)}
+.acc-g{background:#070707}
+.acc-h{padding:18px 24px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:background .2s;user-select:none}
+.acc-h:hover{background:#0d0d0d}
+.acc-h-l{font-size:8px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+.acc-h-c{font-size:8px;color:rgba(255,255,255,.2);transition:transform .3s}
+.acc-h.open .acc-h-c{transform:rotate(45deg)}
+.acc-body{overflow:hidden;max-height:0;transition:max-height .55s cubic-bezier(.22,1,.36,1)}
+.acc-body.open{max-height:260px}
+.acc-chips{padding:0 24px 20px;display:flex;flex-wrap:wrap;gap:6px}
+.sk{font-size:9px;color:rgba(255,255,255,.4);padding:5px 11px;border:1px solid rgba(255,255,255,.07);transition:all .2s;cursor:default}
+.sk:hover{color:#f0f0f0;border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.04)}
+
+/* ===== CTA ===== */
+#contact{padding:120px 0;position:relative;z-index:2;border-top:1px solid rgba(255,255,255,.06);text-align:center}
+.cta-wrap{max-width:960px;margin:0 auto;padding:0 48px}
+.cta-eyebrow{font-size:8px;letter-spacing:.26em;text-transform:uppercase;color:rgba(255,255,255,.25);margin-bottom:36px}
+.cta-title{font-family:'Cormorant Garamond',serif;font-size:clamp(56px,8vw,124px);font-weight:300;line-height:.92;letter-spacing:-.045em;margin-bottom:36px}
+.cta-title em{font-style:italic;color:rgba(255,255,255,.35)}
+.cta-sub{font-size:13px;line-height:1.9;color:rgba(255,255,255,.4);max-width:460px;margin:0 auto 56px}
+.cta-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.cta-tagline{font-family:'Cormorant Garamond',serif;font-size:16px;font-style:italic;color:rgba(255,255,255,.2);margin-top:72px}
+
+/* ===== FOOTER ===== */
+footer{border-top:1px solid rgba(255,255,255,.06);padding:28px 48px;display:flex;justify-content:space-between;align-items:center;position:relative;z-index:2}
+.ft-brand{font-family:'Cormorant Garamond',serif;font-size:14px;font-weight:300;color:rgba(255,255,255,.3);letter-spacing:.06em}
+.ft-r{font-size:7px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.18)}
+
+/* ===== SCROLL REVEAL ===== */
+.sr{opacity:0;transform:translateY(30px);transition:opacity .8s cubic-bezier(.22,1,.36,1),transform .8s cubic-bezier(.22,1,.36,1)}
+.sr.d1{transition-delay:.1s}.sr.d2{transition-delay:.2s}.sr.d3{transition-delay:.3s}.sr.d4{transition-delay:.4s}
+.sr.v{opacity:1;transform:none}
+.sr-l{opacity:0;transform:translateX(-40px);transition:opacity .9s cubic-bezier(.22,1,.36,1),transform .9s cubic-bezier(.22,1,.36,1)}
+.sr-l.v{opacity:1;transform:none}
+.sr-s{opacity:0;transform:scale(.95);transition:opacity .8s cubic-bezier(.22,1,.36,1),transform .8s cubic-bezier(.22,1,.36,1)}
+.sr-s.v{opacity:1;transform:none}
+.sr-clip{clip-path:inset(0 100% 0 0);transition:clip-path 1s cubic-bezier(.22,1,.36,1)}
+.sr-clip.v{clip-path:inset(0 0% 0 0)}
+
+/* ===== PARALLAX LAYER ===== */
+.plx{will-change:transform}
+</style>
+</head>
+<body>
+
+<div id="noise"></div>
+<canvas id="gl-canvas"></canvas>
+<div id="sp"></div>
+<div id="c-dot"></div>
+<div id="c-ring"></div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="l-word"><span>Stonebridge</span></div>
+  <div class="l-word"><span>Intelligence</span></div>
+  <div class="l-bar"><div class="l-fill" id="lfill"></div></div>
+  <div class="l-pct" id="lpct">0%</div>
+</div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#" class="n-logo">Stonebridge Intelligence</a>
+  <ul class="n-links">
+    <li><a href="#crest">CREST</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <div class="n-cta"><div class="n-dot"></div>Open to Engagements</div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="h-badge">Founder &amp; Chief Quantitative Officer · Stonebridge Intelligence · Bandung, ID</div>
+  <h1 class="h-title">
+    <div class="h-line"><span>Building</span></div>
+    <div class="h-line"><span>precise</span></div>
+    <div class="h-line"><span>systems.</span></div>
+  </h1>
+  <div class="h-foot">
+    <p class="h-desc">Independent quantitative research and technology — finance, blockchain, and applied AI. Every system built from mathematical first principles. Never from templates.</p>
+    <div class="h-stats">
+      <div class="h-stat">
+        <span class="h-stat-v g" data-count="98.2" data-suffix="%">—</span>
+        <span class="h-stat-l">Deflated Sharpe</span>
+      </div>
+      <div class="h-stat">
+        <span class="h-stat-v" data-count="4.061">—</span>
+        <span class="h-stat-l">Sortino Ratio</span>
+      </div>
+      <div class="h-stat">
+        <span class="h-stat-v g" data-count="3.29" data-prefix="−">—</span>
+        <span class="h-stat-l">Max Drawdown %</span>
+      </div>
+    </div>
+  </div>
+  <div class="h-scroll">
+    <span class="h-scroll-txt">Scroll</span>
+    <div class="h-scroll-line"></div>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-t">
+    <span class="t-item">CREST · Quantitative Intelligence <span class="t-sep">◆</span></span>
+    <span class="t-item">CipherVault · Web3 Marketplace <span class="t-sep">◆</span></span>
+    <span class="t-item">HAVEN · Humanitarian Protocol <span class="t-sep">◆</span></span>
+    <span class="t-item">DSR 98.2% · Sortino 4.061 · Calmar 6.906 <span class="t-sep">◆</span></span>
+    <span class="t-item">LoRA Fine-tuning · LLaMA 3.2 · PEFT <span class="t-sep">◆</span></span>
+    <span class="t-item">Solidity · ERC-721 · IPFS · ZKP <span class="t-sep">◆</span></span>
+    <span class="t-item">We don't predict markets. We measure them. <span class="t-sep">◆</span></span>
+    <span class="t-item">CREST · Quantitative Intelligence <span class="t-sep">◆</span></span>
+    <span class="t-item">CipherVault · Web3 Marketplace <span class="t-sep">◆</span></span>
+    <span class="t-item">HAVEN · Humanitarian Protocol <span class="t-sep">◆</span></span>
+    <span class="t-item">DSR 98.2% · Sortino 4.061 · Calmar 6.906 <span class="t-sep">◆</span></span>
+    <span class="t-item">LoRA Fine-tuning · LLaMA 3.2 · PEFT <span class="t-sep">◆</span></span>
+    <span class="t-item">Solidity · ERC-721 · IPFS · ZKP <span class="t-sep">◆</span></span>
+    <span class="t-item">We don't predict markets. We measure them. <span class="t-sep">◆</span></span>
+  </div>
+</div>
+
+<!-- NUMBERS -->
+<div class="nums">
+  <div class="nums-grid">
+    <div class="num-cell sr"><span class="n-val g" data-count="9" data-suffix="+">0</span><span class="n-lbl">Projects Shipped</span><span class="n-sub">Across 3 domains</span></div>
+    <div class="num-cell sr d1"><span class="n-val" data-count="25" data-suffix="+">0</span><span class="n-lbl">Quant Models</span><span class="n-sub">Built from math foundations</span></div>
+    <div class="num-cell sr d2"><span class="n-val g" data-count="98.2" data-suffix="%">0</span><span class="n-lbl">Deflated Sharpe Ratio</span><span class="n-sub">Bailey–López de Prado 2016</span></div>
+    <div class="num-cell sr d3"><span class="n-val" data-count="4.061">0</span><span class="n-lbl">Sortino Ratio</span><span class="n-sub">Live CREST performance</span></div>
+    <div class="num-cell sr d4"><span class="n-val g" data-count="3.29" data-prefix="−">0</span><span class="n-lbl">Max Drawdown %</span><span class="n-sub">Institutional threshold &lt;25%</span></div>
+  </div>
+</div>
+
+<!-- ===== CREST ===== -->
+<section id="crest" class="sec">
+  <div class="crest-wrap">
+    <div class="crest-label sr">Primary Project · Live Deployment</div>
+    <div class="crest-name sr"><span class="crest-name-in">CREST</span></div>
+    <div class="crest-sub sr d1">Quantitative Trading Intelligence Platform · apexq.vercel.app</div>
+    <div class="crest-body" style="padding-bottom:80px;border-bottom:1px solid rgba(255,255,255,.06)">
+      <div class="sr-l">
+        <div class="crest-txt">
+          <p>Full-stack quantitative research platform built from mathematical first principles. The central question CREST answers before everything else: <strong>does this strategy have statistically verifiable edge — or not?</strong> Most platforms skip this entirely.</p>
+          <p><strong>Deflated Sharpe Ratio</strong> (Bailey–López de Prado 2016) corrects for multiple testing bias — virtually absent outside tier-1 hedge funds. <strong>Lo-2002 autocorrelation-adjusted Sharpe</strong> accounts for serial return dependency, the actual institutional standard. <strong>Cornish-Fisher CVaR</strong> handles non-Gaussian tail risk for fat-tail distributions.</p>
+          <p><strong>Hidden Markov Model</strong> classifies regime in real-time: trending, mean-reverting, volatile — strategy parameters adapt. <strong>Kelly Criterion</strong> with ruin probability constraint gives mathematically justified position sizing. <strong>5,000-sample Bootstrap CI</strong> without normality assumption. Live WebSocket execution on Binance and Hyperliquid.</p>
+        </div>
+        <div class="crest-chips sr d2">
+          <span class="chip">Python</span><span class="chip">FastAPI</span><span class="chip">React</span><span class="chip">TypeScript</span><span class="chip">WebSocket</span><span class="chip">Binance API</span><span class="chip">Hyperliquid</span><span class="chip">NumPy · SciPy</span><span class="chip">HMM</span><span class="chip">Kelly Criterion</span><span class="chip">Bootstrap CI</span><span class="chip">Vercel</span>
+        </div>
+        <a href="https://apexq.vercel.app" target="_blank" class="mag-btn sr d3"><span>View Live Platform →</span></a>
+      </div>
+      <div class="m-grid sr-s">
+        <div class="m-cell"><span class="m-lbl">Sortino Ratio</span><span class="m-val g">4.061</span><span class="m-sub">Downside-risk adjusted</span></div>
+        <div class="m-cell"><span class="m-lbl">Calmar Ratio</span><span class="m-val">6.906</span><span class="m-sub">Return / max drawdown</span></div>
+        <div class="m-cell"><span class="m-lbl">Deflated Sharpe Ratio</span><span class="m-val g">98.2%</span><span class="m-sub">Bailey–López de Prado 2016</span></div>
+        <div class="m-cell"><span class="m-lbl">Maximum Drawdown</span><span class="m-val g">−3.29%</span><span class="m-sub">Institutional threshold &lt;25%</span></div>
+        <div class="m-cell"><span class="m-lbl">Models Deployed</span><span class="m-val">25+</span><span class="m-sub">From mathematical foundations</span></div>
+        <div class="m-cell"><span class="m-lbl">Validation Methods</span><span class="m-val sm">DSR · Lo-2002 · Bootstrap</span><span class="m-sub">Institutional standard</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- METHODOLOGY -->
+<div class="method sr">
+  <div class="method-inner">
+    <div class="method-lbl">Technical Methodology — CREST Platform</div>
+    <div class="method-grid">
+      <div class="mth"><span class="mth-sym">∑</span><div class="mth-n">DSR</div><div class="mth-d">Deflated Sharpe corrects for multiple-testing selection bias. Probability that CREST's edge is real: 98.2%</div></div>
+      <div class="mth"><span class="mth-sym">ρ</span><div class="mth-n">Lo-2002</div><div class="mth-d">Autocorrelation-adjusted Sharpe for serial return dependency — the institutional metric, not the simplified version</div></div>
+      <div class="mth"><span class="mth-sym">κ</span><div class="mth-n">CVaR</div><div class="mth-d">Cornish-Fisher tail risk for non-Gaussian fat-tail distributions — critical for crypto and volatile assets</div></div>
+      <div class="mth"><span class="mth-sym">λ</span><div class="mth-n">HMM</div><div class="mth-d">Hidden Markov Model real-time regime detection: trending / mean-reverting / volatile — adaptive parameters</div></div>
+      <div class="mth"><span class="mth-sym">f*</span><div class="mth-n">Kelly</div><div class="mth-d">Kelly Criterion with ruin probability constraint — mathematically justified position sizing, not arbitrary %</div></div>
+      <div class="mth"><span class="mth-sym">B̂</span><div class="mth-n">Bootstrap</div><div class="mth-d">5,000-sample bootstrap CI — empirical distribution from actual data, no normality assumption required</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PROJECTS ===== -->
+<div id="projects">
+  <div class="p-hdr sr">
+    <div class="p-hdr-lbl"><span style="color:rgba(255,255,255,.12)">02</span> All Projects</div>
+  </div>
+
+  <!-- CipherVault -->
+  <div class="pcard" onclick="toggle('cv')">
+    <div class="pc-main">
+      <span class="pc-num">02</span>
+      <div class="pc-info"><span class="pc-name">CipherVault</span><span class="pc-type">Blockchain · Web3 Marketplace</span></div>
+      <span class="pc-desc">Decentralized NFT marketplace. Custom ERC-721 Solidity contract, on-chain dual-confirmation escrow settlement, AES-GCM encrypted IPFS storage. Full mint → list → buy → transfer → burn lifecycle enforced by code, no intermediary.</span>
+      <div class="pc-tags"><span class="ptag">Solidity</span><span class="ptag">ERC-721</span><span class="ptag">IPFS</span><span class="ptag">AES-GCM</span><span class="ptag">Ethers.js v6</span><span class="ptag">Next.js</span><span class="ptag">Zustand</span></div>
+      <div class="pc-arr">↗</div>
+    </div>
+  </div>
+  <div class="pexpand" id="px-cv">
+    <div class="px-inner">
+      <div>
+        <p class="px-desc">Full NFT marketplace on a custom Solidity smart contract. The dual-confirmation escrow is the most technically interesting part — funds lock in the contract on purchase. Both buyer and seller must independently confirm before transfer. If either cancels, buyer is refunded and asset returns to seller. Enforced by code. No intermediary, no trust required.</p>
+        <ul class="px-pts">
+          <li>ERC-721 standard with custom VaultItem struct tracking complete on-chain lifecycle state</li>
+          <li>Dual-confirmation escrow: buyer + seller must both confirm before fund release</li>
+          <li>AES-GCM client-side encryption before IPFS upload — content mathematically private until purchased</li>
+          <li>Real-time event system via blockchain events — no polling; Zustand auto-sync loop (3s interval)</li>
+          <li>Ethers.js v6 with custom FetchRequest headers to bypass ngrok browser warning in dev</li>
+          <li>Preview URI system for marketplace browsing without decryption — full mint / list / cancel / buy / burn</li>
+        </ul>
+      </div>
+      <div class="px-mets">
+        <div class="pm"><span class="pm-k">Token Standard</span><span class="pm-v">ERC-721</span></div>
+        <div class="pm"><span class="pm-k">Settlement</span><span class="pm-v">On-chain Escrow</span></div>
+        <div class="pm"><span class="pm-k">Encryption</span><span class="pm-v">AES-256-GCM</span></div>
+        <div class="pm"><span class="pm-k">Storage</span><span class="pm-v">IPFS (kubo-rpc)</span></div>
+        <div class="pm"><span class="pm-k">Network</span><span class="pm-v">EVM Compatible</span></div>
+        <div class="pm"><span class="pm-k">Frontend State</span><span class="pm-v">Zustand + Events</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HAVEN -->
+  <div class="pcard" onclick="toggle('haven')">
+    <div class="pc-main">
+      <span class="pc-num">03</span>
+      <div class="pc-info"><span class="pc-name">HAVEN</span><span class="pc-type">Protocol · Impact DeFi</span></div>
+      <span class="pc-desc">Humanitarian Web3 protocol on Avalanche. Proof of Benevolence — a novel consensus mechanism treating verified charitable impact as a first-class blockchain primitive. ZKP privacy layer, Oracle anti-Sybil architecture, $VELD utility token ecosystem.</span>
+      <div class="pc-tags"><span class="ptag">Avalanche</span><span class="ptag">ZKP</span><span class="ptag">Proof of Benevolence</span><span class="ptag">Oracle</span><span class="ptag">$VELD</span><span class="ptag">Anti-Sybil</span></div>
+      <div class="pc-arr">↗</div>
+    </div>
+  </div>
+  <div class="pexpand" id="px-haven">
+    <div class="px-inner">
+      <div>
+        <p class="px-desc">Decentralized protocol for verifiable humanitarian impact. The core innovation: Proof of Benevolence (PoB) — a novel consensus primitive that validates real-world charitable activity on-chain. Unlike PoW (energy) or PoS (capital), PoB treats verified impact as a first-class blockchain primitive. Enables ESG funds to operate with mathematical proof rather than self-reported claims.</p>
+        <ul class="px-pts">
+          <li>Proof of Benevolence: novel consensus for on-chain charitable action verification</li>
+          <li>Zero-Knowledge Proof layer: donors prove contribution without revealing identity, amount, or recipient</li>
+          <li>Oracle Consensus with anti-Sybil mechanism prevents gaming of the verification system</li>
+          <li>$VELD utility token — utility-first design for governance and incentive alignment, not speculative</li>
+          <li>Makes verified impact a financial primitive — infrastructure for trustless humanitarian finance</li>
+          <li>Enables ESG compliance with mathematical proof rather than self-reported greenwashing claims</li>
+        </ul>
+      </div>
+      <div class="px-mets">
+        <div class="pm"><span class="pm-k">Network</span><span class="pm-v">Avalanche</span></div>
+        <div class="pm"><span class="pm-k">Consensus</span><span class="pm-v">Proof of Benevolence</span></div>
+        <div class="pm"><span class="pm-k">Privacy</span><span class="pm-v">Zero-Knowledge Proof</span></div>
+        <div class="pm"><span class="pm-k">Data Integrity</span><span class="pm-v">Oracle + Anti-Sybil</span></div>
+        <div class="pm"><span class="pm-k">Token</span><span class="pm-v">$VELD Utility</span></div>
+        <div class="pm"><span class="pm-k">Category</span><span class="pm-v">Impact DeFi</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Satin AI -->
+  <div class="pcard" onclick="toggle('satin')">
+    <div class="pc-main">
+      <span class="pc-num">04</span>
+      <div class="pc-info"><span class="pc-name">Satin AI</span><span class="pc-type">Applied AI · Personal Assistant</span></div>
+      <span class="pc-desc">Personal AI assistant fine-tuned on Indonesian equity market data. LLaMA 3.2 + LoRA + 4-bit QLoRA on custom IDX dataset. Dual-voice TTS, scheduled market briefings, live crypto/weather data, voice command routing to trading platforms.</span>
+      <div class="pc-tags"><span class="ptag">LLaMA 3.2</span><span class="ptag">LoRA + PEFT</span><span class="ptag">4-bit QLoRA</span><span class="ptag">Edge TTS</span><span class="ptag">IDX Dataset</span><span class="ptag">Ollama</span></div>
+      <div class="pc-arr">↗</div>
+    </div>
+  </div>
+  <div class="pexpand" id="px-satin">
+    <div class="px-inner">
+      <div>
+        <p class="px-desc">AI assistant that understands Indonesian capital markets in context, not just as tokens. Built by curating a custom instruction-response dataset for IDX stocks, then fine-tuning LLaMA 3.2 with LoRA using proper Llama 3 chat template formatting — not the deprecated [INST] approach most tutorials still use.</p>
+        <ul class="px-pts">
+          <li>LLaMA 3.2 3B-Instruct + LoRA (r=16, alpha=32) targeting all attention and MLP layers</li>
+          <li>4-bit NF4 quantization via BitsAndBytes — runs on consumer GPU under 6GB VRAM</li>
+          <li>Dual-voice TTS: Ryan Neural (masculine, authoritative) for alarms, Libby Neural for briefings</li>
+          <li>5 scheduled intelligence sessions: Fajr alarm, morning market briefing, Dzuhur, Asr, Malam</li>
+          <li>Live CoinGecko crypto prices + WeatherAPI integration built into every briefing</li>
+          <li>Google Speech Recognition with routing to TradingView or Stockbit by voice command</li>
+        </ul>
+      </div>
+      <div class="px-mets">
+        <div class="pm"><span class="pm-k">Base Model</span><span class="pm-v">LLaMA 3.2 3B</span></div>
+        <div class="pm"><span class="pm-k">Fine-tune</span><span class="pm-v">LoRA r=16 α=32</span></div>
+        <div class="pm"><span class="pm-k">Precision</span><span class="pm-v">4-bit NF4</span></div>
+        <div class="pm"><span class="pm-k">Domain</span><span class="pm-v">IDX Equity</span></div>
+        <div class="pm"><span class="pm-k">TTS</span><span class="pm-v">Edge TTS Neural</span></div>
+        <div class="pm"><span class="pm-k">Runtime</span><span class="pm-v">Ollama Local</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Market Terminal -->
+  <div class="pcard" onclick="toggle('term')">
+    <div class="pc-main">
+      <span class="pc-num">05</span>
+      <div class="pc-info"><span class="pc-name">Market Terminal</span><span class="pc-type">Finance · CLI Dashboard</span></div>
+      <span class="pc-desc">Bloomberg-style CLI dashboard scanning 9 market sectors simultaneously — 150+ assets, 50+ quantitative metrics each: Sortino, Kelly, VWAP, Hurst, Bootstrap CI, Fibonacci, Quantum Score. Ollama AI alpha analysis. Responsive from narrow to ultrawide.</span>
+      <div class="pc-tags"><span class="ptag">Python</span><span class="ptag">Rich UI</span><span class="ptag">yFinance</span><span class="ptag">50+ Metrics</span><span class="ptag">LLaMA 3.1</span><span class="ptag">DuckDuckGo</span></div>
+      <div class="pc-arr">↗</div>
+    </div>
+  </div>
+  <div class="pexpand" id="px-term">
+    <div class="px-inner">
+      <div>
+        <p class="px-desc">Terminal-based multi-asset intelligence dashboard covering Global Macro, US Mega Tech, US High Beta, Crypto L1, Crypto Degen, Commodities, IDX Blue Chip, IDX Movers, IDX Gorengan — simultaneously, one view, fully responsive from narrow terminal to ultrawide. Not a wrapper — every metric computed from raw price data.</p>
+        <ul class="px-pts">
+          <li>50+ metrics per asset: MA20/50/200, RSI, MACD, Stochastic, ATR, Bollinger, Z-Score, Hurst</li>
+          <li>Kelly Criterion, Pivot Points, Fibonacci 61.8%, VWAP gap, Relative Volume, OBV direction</li>
+          <li>Cornish-Fisher VaR, Sortino, Calmar, Omega ratio per asset</li>
+          <li>AI alpha analysis via Ollama LLaMA 3.1 8B — quantitative hedge fund manager framing</li>
+          <li>DuckDuckGo news scraping with site-targeted queries: Kontan, CNBC Indonesia, Bloomberg</li>
+          <li>Quantum Score composite signal: ALPHA / VALUE / LONG / AVOID — per asset, per session</li>
+        </ul>
+      </div>
+      <div class="px-mets">
+        <div class="pm"><span class="pm-k">Assets Covered</span><span class="pm-v">150+</span></div>
+        <div class="pm"><span class="pm-k">Market Sectors</span><span class="pm-v">9 Categories</span></div>
+        <div class="pm"><span class="pm-k">Metrics / Asset</span><span class="pm-v">50+</span></div>
+        <div class="pm"><span class="pm-k">AI Model</span><span class="pm-v">LLaMA 3.1 8B</span></div>
+        <div class="pm"><span class="pm-k">Layout</span><span class="pm-v">Responsive Rich UI</span></div>
+        <div class="pm"><span class="pm-k">Data Source</span><span class="pm-v">yFinance + News</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Meet Copilot -->
+  <div class="pcard" onclick="toggle('cop')">
+    <div class="pc-main">
+      <span class="pc-num">06</span>
+      <div class="pc-info"><span class="pc-name">Meet Copilot</span><span class="pc-type">Applied AI · Real-time STT</span></div>
+      <span class="pc-desc">Real-time AI meeting assistant — Faster-Whisper CUDA + Ollama LLM. Live transcription, key-point summary every 15 seconds, follow-up question generation. Three concurrent threads, queue-based architecture. 100% local, zero cloud dependency, zero data leaves the machine.</span>
+      <div class="pc-tags"><span class="ptag">Faster-Whisper</span><span class="ptag">Ollama</span><span class="ptag">CUDA float16</span><span class="ptag">librosa</span><span class="ptag">Threading</span><span class="ptag">CustomTkinter</span></div>
+      <div class="pc-arr">↗</div>
+    </div>
+  </div>
+  <div class="pexpand" id="px-cop">
+    <div class="px-inner">
+      <div>
+        <p class="px-desc">Three concurrent threads running simultaneously: audio capture → STT transcription → LLM summarization. Queue-based inter-thread communication with 10-second audio chunks. Every 15 seconds the full running transcript is summarized and follow-up questions generated — all without a single API call leaving the machine.</p>
+        <ul class="px-pts">
+          <li>Faster-Whisper medium model on CUDA float16 — real-time &lt;2s latency per chunk</li>
+          <li>librosa resampling: 48kHz device capture → 16kHz Whisper input format</li>
+          <li>VAD (Voice Activity Detection) filter — ignores silence, reduces background noise</li>
+          <li>LLaMA 3.1 8B via Ollama — key point extraction + follow-up question generation every 15s</li>
+          <li>CustomTkinter dark GUI: live transcript panel, summary panel, suggestions panel side-by-side</li>
+          <li>100% local: no Whisper API, no OpenAI, no cloud — data physically stays on the machine</li>
+        </ul>
+      </div>
+      <div class="px-mets">
+        <div class="pm"><span class="pm-k">STT Model</span><span class="pm-v">Faster-Whisper M</span></div>
+        <div class="pm"><span class="pm-k">Compute</span><span class="pm-v">CUDA float16</span></div>
+        <div class="pm"><span class="pm-k">LLM</span><span class="pm-v">LLaMA 3.1 8B</span></div>
+        <div class="pm"><span class="pm-k">Privacy</span><span class="pm-v">100% Local</span></div>
+        <div class="pm"><span class="pm-k">Latency</span><span class="pm-v">&lt;2s per chunk</span></div>
+        <div class="pm"><span class="pm-k">Summary Rate</span><span class="pm-v">Every 15 seconds</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Intel Scraper -->
+  <div class="pcard" onclick="toggle('int')">
+    <div class="pc-main">
+      <span class="pc-num">07</span>
+      <div class="pc-info"><span class="pc-name">Intel Scraper</span><span class="pc-type">OSINT · Talent Intelligence</span></div>
+      <span class="pc-desc">VC-grade executive talent intelligence. LinkedIn + GitHub OSINT scanning across 40+ target companies — role hierarchy detection (Founder → VP → Director → Senior), stealth startup signals, signal strength scoring. Structured CSV export ready for CRM.</span>
+      <div class="pc-tags"><span class="ptag">Selenium</span><span class="ptag">BeautifulSoup</span><span class="ptag">OSINT</span><span class="ptag">Pandas</span><span class="ptag">Edge Driver</span><span class="ptag">DuckDuckGo</span></div>
+      <div class="pc-arr">↗</div>
+    </div>
+  </div>
+  <div class="pexpand" id="px-int">
+    <div class="px-inner">
+      <div>
+        <p class="px-desc">Executive search intelligence at VC scale — scanning LinkedIn and GitHub for founder signals, senior engineers, and stealth startups across Indonesia's tech ecosystem. Role extraction, company matching, and signal scoring all automated. Anti-garbage filter removes noise before export.</p>
+        <ul class="px-pts">
+          <li>40+ target companies: Tier 1 Unicorns (Gojek, Tokopedia) through stealth startups</li>
+          <li>Role hierarchy detection: Founder / Co-Founder → VP/Head → Director → Senior Engineer</li>
+          <li>Signal scoring: 🔥 FOUNDER/STEALTH, 🚀 HIGH (Exec), ⭐ MEDIUM (Senior) per profile</li>
+          <li>Anti-garbage filter removes job listings, ATM, promo, location noise from results</li>
+          <li>GitHub scanner: active Indonesian repos + "stealth", "building", "founder" keyword signals</li>
+          <li>Edge + Selenium for Google SERP with site-targeted LinkedIn operator search queries</li>
+        </ul>
+      </div>
+      <div class="px-mets">
+        <div class="pm"><span class="pm-k">Target Companies</span><span class="pm-v">40+</span></div>
+        <div class="pm"><span class="pm-k">Role Tiers</span><span class="pm-v">8 Levels</span></div>
+        <div class="pm"><span class="pm-k">Sources</span><span class="pm-v">LinkedIn + GitHub</span></div>
+        <div class="pm"><span class="pm-k">Automation</span><span class="pm-v">Edge + Selenium</span></div>
+        <div class="pm"><span class="pm-k">Output</span><span class="pm-v">Structured CSV</span></div>
+        <div class="pm"><span class="pm-k">Method</span><span class="pm-v">OSINT + SERP</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quant LLM -->
+  <div class="pcard" onclick="toggle('qllm')">
+    <div class="pc-main">
+      <span class="pc-num">08</span>
+      <div class="pc-info"><span class="pc-name">Quant LLM</span><span class="pc-type">ML · Domain Fine-tuning</span></div>
+      <span class="pc-desc">LLaMA 3.2 fine-tuned with LoRA on Indonesian equity analysis. Custom IDX instruction dataset, proper Llama 3.2 chat template via apply_chat_template(), 4-bit QLoRA, gradient checkpointing, SFTTrainer. Domain PE ratio / RSI / sector analysis.</span>
+      <div class="pc-tags"><span class="ptag">LLaMA 3.2</span><span class="ptag">LoRA · PEFT</span><span class="ptag">4-bit QLoRA</span><span class="ptag">SFTTrainer</span><span class="ptag">BitsAndBytes</span><span class="ptag">TRL</span></div>
+      <div class="pc-arr">↗</div>
+    </div>
+  </div>
+  <div class="pexpand" id="px-qllm">
+    <div class="px-inner">
+      <div>
+        <p class="px-desc">Domain-specific LLM for Indonesian equity analysis. Key implementation insight: Llama 3.2 doesn't use [INST] format. This uses apply_chat_template() with structured message arrays — the tokenizer converts to the correct special token format the model actually expects. Most tutorials get this wrong.</p>
+        <ul class="px-pts">
+          <li>LLaMA 3.2 3B-Instruct with 4-bit NF4 quantization via BitsAndBytes — consumer GPU</li>
+          <li>LoRA: r=16, alpha=32, dropout=0.05, all attention and MLP projection layers targeted</li>
+          <li>Custom dataset: PE ratio interpretation, ROE analysis, RSI signal generation for IDX stocks</li>
+          <li>Proper Llama 3.2 chat template via apply_chat_template() — not deprecated [INST] format</li>
+          <li>float16 enforced over bf16 for Windows CUDA stability (NotImplementedError fix)</li>
+          <li>Gradient checkpointing + enable_input_require_grads() for memory-efficient training</li>
+        </ul>
+      </div>
+      <div class="px-mets">
+        <div class="pm"><span class="pm-k">Base Model</span><span class="pm-v">LLaMA 3.2 3B</span></div>
+        <div class="pm"><span class="pm-k">Method</span><span class="pm-v">QLoRA NF4</span></div>
+        <div class="pm"><span class="pm-k">LoRA Config</span><span class="pm-v">r=16 · α=32</span></div>
+        <div class="pm"><span class="pm-k">Target Layers</span><span class="pm-v">All Attn + MLP</span></div>
+        <div class="pm"><span class="pm-k">Domain</span><span class="pm-v">IDX Equity</span></div>
+        <div class="pm"><span class="pm-k">Framework</span><span class="pm-v">PEFT · TRL · HF</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CAPABILITIES DRAG GALLERY -->
+<div class="cap-section">
+  <div class="cap-hdr sr">
+    <span class="cap-hdr-lbl">Capabilities</span>
+    <span class="cap-hdr-hint">← drag to scroll →</span>
+  </div>
+  <div class="cap-track-wrap" id="capWrap">
+    <div class="cap-track" id="capTrack">
+      <div class="cap-card"><div class="cc-num">CAP — 01</div><div class="cc-title">Quantitative Research</div><div class="cc-sub">Statistical Validation</div><div class="cc-body">DSR, Lo-2002, Cornish-Fisher CVaR, Bootstrap CI, Monte Carlo, Hurst Exponent, Hidden Markov Model, Kelly Criterion. Institutional tools in independent hands.</div><div class="cc-tags"><span class="ct">DSR</span><span class="ct">CVaR</span><span class="ct">HMM</span><span class="ct">Kelly</span><span class="ct">Bootstrap</span></div></div>
+      <div class="cap-card"><div class="cc-num">CAP — 02</div><div class="cc-title">Full-Stack Engineering</div><div class="cc-sub">Python · React · TypeScript</div><div class="cc-body">FastAPI, React, Next.js, WebSocket real-time pipelines, Canvas API custom charting, production Vercel deployment. NumPy, Pandas, SciPy for all computation layers.</div><div class="cc-tags"><span class="ct">FastAPI</span><span class="ct">React</span><span class="ct">WebSocket</span><span class="ct">Vercel</span></div></div>
+      <div class="cap-card"><div class="cc-num">CAP — 03</div><div class="cc-title">Smart Contracts</div><div class="cc-sub">Solidity · EVM · Web3</div><div class="cc-body">ERC-721, custom escrow mechanisms, event-driven on-chain architecture, Ethers.js v6 frontend integration. Deployed and verified on EVM-compatible networks.</div><div class="cc-tags"><span class="ct">Solidity</span><span class="ct">ERC-721</span><span class="ct">Ethers v6</span><span class="ct">Escrow</span></div></div>
+      <div class="cap-card"><div class="cc-num">CAP — 04</div><div class="cc-title">Decentralized Storage</div><div class="cc-sub">IPFS · Client-side Encryption</div><div class="cc-body">IPFS via kubo-rpc-client, AES-GCM client-side encryption before upload, CID-based retrieval. Content privacy guaranteed by math, not by access control.</div><div class="cc-tags"><span class="ct">IPFS</span><span class="ct">AES-GCM</span><span class="ct">kubo-rpc</span><span class="ct">ZKP</span></div></div>
+      <div class="cap-card"><div class="cc-num">CAP — 05</div><div class="cc-title">LLM Fine-tuning</div><div class="cc-sub">LoRA · QLoRA · PEFT</div><div class="cc-body">LLaMA 3.2 fine-tuning with LoRA, 4-bit NF4 quantization, custom dataset curation for domain-specific tasks, proper chat template formatting, SFTTrainer pipeline.</div><div class="cc-tags"><span class="ct">LoRA</span><span class="ct">PEFT</span><span class="ct">QLoRA</span><span class="ct">SFTTrainer</span></div></div>
+      <div class="cap-card"><div class="cc-num">CAP — 06</div><div class="cc-title">Voice AI</div><div class="cc-sub">STT · TTS · Real-time</div><div class="cc-body">Faster-Whisper on CUDA, Edge TTS Neural voices, Google Speech Recognition, librosa resampling, queue-based threading architecture for real-time audio pipelines.</div><div class="cc-tags"><span class="ct">Whisper</span><span class="ct">Edge TTS</span><span class="ct">CUDA</span><span class="ct">librosa</span></div></div>
+      <div class="cap-card"><div class="cc-num">CAP — 07</div><div class="cc-title">Protocol Design</div><div class="cc-sub">Consensus · Tokenomics</div><div class="cc-body">Novel consensus mechanism design (Proof of Benevolence), Oracle anti-Sybil architecture, Zero-Knowledge Proof integration, utility-first tokenomics for impact protocols.</div><div class="cc-tags"><span class="ct">PoB</span><span class="ct">ZKP</span><span class="ct">Oracle</span><span class="ct">$VELD</span></div></div>
+      <div class="cap-card"><div class="cc-num">CAP — 08</div><div class="cc-title">OSINT · Intelligence</div><div class="cc-sub">Market Intelligence</div><div class="cc-body">Selenium + BeautifulSoup OSINT pipelines, DuckDuckGo API with site-targeted queries, role extraction, signal strength scoring, structured data export for CRM integration.</div><div class="cc-tags"><span class="ct">Selenium</span><span class="ct">OSINT</span><span class="ct">BeautifulSoup</span><span class="ct">Pandas</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-wrap">
+    <div>
+      <h2 class="about-title sr">Built from<br><em>first principles.</em><br>Always.</h2>
+      <p class="about-p sr d1">Faradiansyah Rokan — Founder and Chief Quantitative Officer of Stonebridge Intelligence, Bandung, Indonesia.</p>
+      <p class="about-p sr d2">I didn't study finance at a university. I didn't intern at a hedge fund. What I have: I find a problem I don't fully understand, and I don't stop until I've built something that solves it from mathematical foundations — not from a library call, not from a tutorial, from first principles.</p>
+      <p class="about-p sr d3">Three domains. Nine projects. One year. Every metric verifiable. Every system in production. Every claim backed by code you can read.</p>
+      <a href="https://linkedin.com/in/faradiansyah-rokan" target="_blank" class="ghost-link sr d4">LinkedIn Profile →</a>
+    </div>
+    <div class="acc sr-s">
+      <div class="acc-g"><div class="acc-h" onclick="accToggle(this)"><span class="acc-h-l">Quantitative Finance</span><span class="acc-h-c">+</span></div><div class="acc-body"><div class="acc-chips"><span class="sk">Deflated Sharpe (DSR)</span><span class="sk">Lo-2002 Sharpe</span><span class="sk">Cornish-Fisher CVaR</span><span class="sk">Bootstrap CI</span><span class="sk">Hidden Markov Model</span><span class="sk">Kelly Criterion</span><span class="sk">Monte Carlo</span><span class="sk">Sortino · Calmar</span><span class="sk">Hurst Exponent</span><span class="sk">ICT Smart Money</span></div></div></div>
+      <div class="acc-g"><div class="acc-h" onclick="accToggle(this)"><span class="acc-h-l">Software Engineering</span><span class="acc-h-c">+</span></div><div class="acc-body"><div class="acc-chips"><span class="sk">Python · FastAPI</span><span class="sk">React · Next.js</span><span class="sk">TypeScript</span><span class="sk">WebSocket Real-time</span><span class="sk">NumPy · Pandas · SciPy</span><span class="sk">Canvas API</span><span class="sk">REST API Design</span><span class="sk">Vercel CI/CD</span></div></div></div>
+      <div class="acc-g"><div class="acc-h" onclick="accToggle(this)"><span class="acc-h-l">Blockchain · Web3</span><span class="acc-h-c">+</span></div><div class="acc-body"><div class="acc-chips"><span class="sk">Solidity</span><span class="sk">ERC-721</span><span class="sk">Ethers.js v6</span><span class="sk">IPFS</span><span class="sk">Zero-Knowledge Proof</span><span class="sk">Avalanche</span><span class="sk">Tokenomics Design</span><span class="sk">On-chain Escrow</span></div></div></div>
+      <div class="acc-g"><div class="acc-h" onclick="accToggle(this)"><span class="acc-h-l">Applied AI · ML</span><span class="acc-h-c">+</span></div><div class="acc-body"><div class="acc-chips"><span class="sk">LLM Fine-tuning</span><span class="sk">LoRA · PEFT</span><span class="sk">QLoRA 4-bit</span><span class="sk">Faster-Whisper</span><span class="sk">Edge TTS Neural</span><span class="sk">Dataset Curation</span><span class="sk">Prompt Engineering</span><span class="sk">Ollama Local LLM</span></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<div id="contact">
+  <div class="cta-wrap">
+    <p class="cta-eyebrow sr">Let's work together</p>
+    <h2 class="cta-title sr d1">Ready to build<br><em>something</em><br>precise.</h2>
+    <p class="cta-sub sr d2">Open for quantitative research engagements, Web3 protocol consulting, and AI system development.</p>
+    <div class="cta-btns sr d3">
+      <a href="mailto:faradiansyah@stonebridge.id" class="mag-btn"><span>Get in Touch</span></a>
+      <a href="https://apexq.vercel.app" target="_blank" style="display:inline-flex;align-items:center;gap:14px;font-size:9px;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;color:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.1);padding:16px 40px;transition:all .3s" onmouseenter="this.style.color='#f0f0f0';this.style.borderColor='rgba(255,255,255,.3)'" onmouseleave="this.style.color='rgba(255,255,255,.4)';this.style.borderColor='rgba(255,255,255,.1)'">View CREST Live</a>
+    </div>
+    <p class="cta-tagline sr d4">"We don't predict markets. We measure them."</p>
+  </div>
+</div>
+
+<footer>
+  <span class="ft-brand">Stonebridge Intelligence</span>
+  <span class="ft-r">Bandung, Indonesia · 2024–Present · Built from first principles</span>
+</footer>
+
+<script>
+// ======================================================
+// CURSOR
+// ======================================================
+const dot = document.getElementById('c-dot');
+const ring = document.getElementById('c-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove', e => { mx=e.clientX; my=e.clientY; dot.style.left=mx+'px'; dot.style.top=my+'px'; });
+(function animCursor(){ rx+=(mx-rx)*.12; ry+=(my-ry)*.12; ring.style.left=rx+'px'; ring.style.top=ry+'px'; requestAnimationFrame(animCursor); })();
+document.querySelectorAll('a,button,[onclick],.acc-h,.pcard,.m-cell,.num-cell,.mth,.cap-card').forEach(el=>{
+  el.addEventListener('mouseenter',()=>document.body.classList.add('hov'));
+  el.addEventListener('mouseleave',()=>document.body.classList.remove('hov'));
+});
+
+// ======================================================
+// LOADER
+// ======================================================
+const lf=document.getElementById('lfill'), lp=document.getElementById('lpct'), loader=document.getElementById('loader');
+let n=0;
+const li=setInterval(()=>{
+  n+=Math.random()*4+.5; if(n>=100){n=100; clearInterval(li);}
+  lf.style.width=n+'%'; lp.textContent=Math.floor(n)+'%';
+  if(n>=100) setTimeout(()=>{ loader.classList.add('out'); setTimeout(()=>loader.remove(),1000); },200);
+},28);
+
+// ======================================================
+// WebGL PARTICLE CONSTELLATION
+// ======================================================
+(function initGL(){
+  const canvas=document.getElementById('gl-canvas');
+  let W=canvas.width=innerWidth, H=canvas.height=innerHeight;
+  window.addEventListener('resize',()=>{ W=canvas.width=innerWidth; H=canvas.height=innerHeight; if(gl) gl.viewport(0,0,W,H); });
+  const gl=canvas.getContext('webgl');
+  if(!gl) return;
+
+  const vs=`attribute vec2 a;attribute float s;uniform vec2 r;void main(){vec2 p=(a/r)*2.-1.;p.y*=-1.;gl_Position=vec4(p,0,1);gl_PointSize=s;}`;
+  const fs=`precision mediump float;void main(){float d=distance(gl_PointCoord,vec2(.5));if(d>.5)discard;float a=.55*(1.-d*1.8);gl_FragColor=vec4(1,1,1,max(0.,a));}`;
+  const mk=(t,src)=>{ const s=gl.createShader(t); gl.shaderSource(s,src); gl.compileShader(s); return s; };
+  const pg=gl.createProgram();
+  gl.attachShader(pg,mk(gl.VERTEX_SHADER,vs)); gl.attachShader(pg,mk(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(pg); gl.useProgram(pg);
+  const al=gl.getAttribLocation(pg,'a'), sl=gl.getAttribLocation(pg,'s'), rl=gl.getUniformLocation(pg,'r');
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+
+  const N=220, pts=[];
+  for(let i=0;i<N;i++) pts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,sz:Math.random()*1.6+.5});
+  const pb=gl.createBuffer(), sb=gl.createBuffer();
+  let mouse={x:W/2,y:H/2};
+  document.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
+
+  // Line canvas overlay
+  const lcan=document.createElement('canvas');
+  lcan.style.cssText='position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.2';
+  document.body.insertBefore(lcan,canvas.nextSibling);
+  lcan.width=W; lcan.height=H;
+  window.addEventListener('resize',()=>{lcan.width=W;lcan.height=H;});
+  const lc=lcan.getContext('2d');
+
+  function frame(){
+    gl.viewport(0,0,W,H);
+    gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
+    const pa=[], sa=[];
+    pts.forEach(p=>{
+      p.x+=(p.vx+(mouse.x-W/2)*.00007); p.y+=(p.vy+(mouse.y-H/2)*.00007);
+      if(p.x<-2)p.x=W+2; if(p.x>W+2)p.x=-2; if(p.y<-2)p.y=H+2; if(p.y>H+2)p.y=-2;
+      pa.push(p.x,p.y); sa.push(p.sz);
+    });
+    gl.bindBuffer(gl.ARRAY_BUFFER,pb); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(pa),gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+    gl.bindBuffer(gl.ARRAY_BUFFER,sb); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(sa),gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(sl); gl.vertexAttribPointer(sl,1,gl.FLOAT,false,0,0);
+    gl.uniform2f(rl,W,H); gl.drawArrays(gl.POINTS,0,N);
+
+    lc.clearRect(0,0,W,H);
+    for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
+      const dx=pts[i].x-pts[j].x, dy=pts[i].y-pts[j].y, d=Math.hypot(dx,dy);
+      if(d<130){ lc.strokeStyle=`rgba(255,255,255,${(1-d/130)*.18})`; lc.lineWidth=.3;
+        lc.beginPath(); lc.moveTo(pts[i].x,pts[i].y); lc.lineTo(pts[j].x,pts[j].y); lc.stroke(); }
+    }
+    requestAnimationFrame(frame);
+  }
+  frame();
+})();
+
+// ======================================================
+// SCROLL PROGRESS
+// ======================================================
+const sp=document.getElementById('sp');
+window.addEventListener('scroll',()=>{
+  const s=scrollY, h=document.body.scrollHeight-innerHeight;
+  sp.style.width=(s/h*100)+'%';
+  document.getElementById('nav').classList.toggle('s',s>40);
+  // Update active nav
+  ['crest','projects','about','contact'].forEach(id=>{
+    const el=document.getElementById(id); if(!el) return;
+    const a=document.querySelector(`.n-links a[href="#${id}"]`); if(!a) return;
+    a.classList.toggle('act', scrollY >= el.offsetTop-100);
+  });
+});
+
+// ======================================================
+// SCROLL REVEAL
+// ======================================================
+const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('v');}),{threshold:.08,rootMargin:'0px 0px -32px 0px'});
+document.querySelectorAll('.sr,.sr-l,.sr-s,.sr-clip').forEach(el=>obs.observe(el));
+
+// CREST big name
+new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('v');}),{threshold:.15}).observe(document.querySelector('.crest-name'));
+
+// ======================================================
+// COUNTER ANIMATION
+// ======================================================
+function runCounter(el){
+  const t=parseFloat(el.dataset.count), suf=el.dataset.suffix||'', pre=el.dataset.prefix||'';
+  const dec=t%1!==0, dur=1800, st=performance.now();
+  const tick=now=>{
+    const p=Math.min(1,(now-st)/dur), e=1-Math.pow(1-p,4), v=e*t;
+    el.textContent=pre+(dec?v.toFixed(t<10?3:1):Math.round(v))+suf;
+    if(p<1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+const cobs=new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.isIntersecting&&!e.target.dataset.ran){ e.target.dataset.ran='1'; runCounter(e.target); }
+}),{threshold:.4});
+document.querySelectorAll('[data-count]').forEach(el=>cobs.observe(el));
+
+// ======================================================
+// PROJECT EXPAND
+// ======================================================
+function toggle(id){
+  const el=document.getElementById('px-'+id);
+  el.classList.toggle('open');
+}
+
+// ======================================================
+// ACCORDION
+// ======================================================
+function accToggle(h){
+  const b=h.nextElementSibling, c=h.querySelector('.acc-h-c');
+  b.classList.toggle('open');
+  c.textContent=b.classList.contains('open')?'−':'+';
+  h.classList.toggle('open');
+}
+
+// ======================================================
+// 3D TILT ON METRIC CARDS
+// ======================================================
+document.querySelectorAll('.m-cell').forEach(c=>{
+  c.addEventListener('mousemove',e=>{
+    const r=c.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+    c.style.transform=`perspective(500px) rotateX(${-y*12}deg) rotateY(${x*12}deg) scale(1.04)`;
+  });
+  c.addEventListener('mouseleave',()=>c.style.transform='');
+});
+
+// ======================================================
+// DRAG SCROLL — CAPABILITY GALLERY
+// ======================================================
+(function(){
+  const wrap=document.getElementById('capWrap'), track=document.getElementById('capTrack');
+  let dragging=false, startX=0, scrollStart=0, vel=0, lastX=0, lastT=0, raf=null;
+
+  wrap.addEventListener('mousedown',e=>{
+    dragging=true; startX=e.pageX; scrollStart=parseFloat(track.dataset.x||0);
+    wrap.classList.add('dragging'); vel=0; lastX=e.pageX; lastT=Date.now();
+    cancelAnimationFrame(raf);
+  });
+  document.addEventListener('mousemove',e=>{
+    if(!dragging) return;
+    const dt=Date.now()-lastT, dx=e.pageX-lastX;
+    if(dt>0) vel=dx/dt;
+    lastX=e.pageX; lastT=Date.now();
+    const maxX=track.scrollWidth-wrap.offsetWidth;
+    const nx=Math.max(0,Math.min(maxX,scrollStart-(e.pageX-startX)));
+    track.dataset.x=nx; track.style.transform=`translateX(-${nx}px)`;
+  });
+  document.addEventListener('mouseup',()=>{
+    if(!dragging) return;
+    dragging=false; wrap.classList.remove('dragging');
+    const maxX=track.scrollWidth-wrap.offsetWidth;
+    let x=parseFloat(track.dataset.x||0);
+    (function momentum(){
+      vel*=.92; x=Math.max(0,Math.min(maxX,x-vel*16));
+      track.dataset.x=x; track.style.transform=`translateX(-${x}px)`;
+      if(Math.abs(vel)>.1) raf=requestAnimationFrame(momentum);
+    })();
+  });
+
+  // Touch support
+  wrap.addEventListener('touchstart',e=>{startX=e.touches[0].pageX;scrollStart=parseFloat(track.dataset.x||0);});
+  wrap.addEventListener('touchmove',e=>{
+    const maxX=track.scrollWidth-wrap.offsetWidth;
+    const nx=Math.max(0,Math.min(maxX,scrollStart-(e.touches[0].pageX-startX)));
+    track.dataset.x=nx; track.style.transform=`translateX(-${nx}px)`;
+  });
+})();
+
+// ======================================================
+// TEXT SCRAMBLE on nav hover
+// ======================================================
+const CHARS='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+document.querySelectorAll('.n-links a').forEach(a=>{
+  const orig=a.textContent;
+  a.addEventListener('mouseenter',()=>{
+    let i=0;
+    const t=setInterval(()=>{
+      a.textContent=orig.split('').map((c,j)=>j<i?c:CHARS[Math.floor(Math.random()*CHARS.length)]).join('');
+      i++;if(i>orig.length){clearInterval(t);a.textContent=orig;}
+    },28);
+  });
+});
+
+// ======================================================
+// PARALLAX HERO TITLE
+// ======================================================
+const hTitle=document.querySelector('.h-title');
+window.addEventListener('scroll',()=>{
+  if(!hTitle) return;
+  const sy=scrollY;
+  hTitle.style.transform=`translateY(${sy*.18}px)`;
+  hTitle.style.opacity=Math.max(0,1-sy/600);
+});
+
+// ======================================================
+// METHOD HOVER SCRAMBLE
+// ======================================================
+document.querySelectorAll('.mth-n').forEach(el=>{
+  const orig=el.textContent;
+  el.closest('.mth').addEventListener('mouseenter',()=>{
+    let i=0;
+    const t=setInterval(()=>{
+      el.textContent=orig.split('').map((c,j)=>j<i?c:CHARS[Math.floor(Math.random()*CHARS.length)]).join('');
+      i++;if(i>orig.length){clearInterval(t);el.textContent=orig;}
+    },26);
+  });
+});
+</script>
+</body>
+</html>
